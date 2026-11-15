@@ -1,0 +1,24 @@
+{
+  "name": "LEN_DEN Money Manager — Niten Yadav",
+  "short_name": "LEN_DEN",
+  "description": "Personal lending and borrowing money manager. Powered by Niten Yadav.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "theme_color": "#F5F7FB",
+  "background_color": "#F5F7FB",
+  "icons": [
+    {
+      "src": "/pwa-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/pwa-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
