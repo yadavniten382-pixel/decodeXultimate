@@ -3,9 +3,10 @@ import type { Session, User } from '@supabase/supabase-js'
 import type { Profile } from '../types/database.types'
 
 export type AuthState = 'loading' | 'online-authenticated' | 'offline-authenticated' | 'signed-out'
+export type AuthUser = Pick<User, 'id' | 'user_metadata'> & Partial<Pick<User, 'email'>>
 
 export type AuthContextValue = {
-  user: User | null
+  user: AuthUser | null
   session: Session | null
   authState: AuthState
   localSecurityState: 'loading' | 'disabled' | 'locked' | 'unlocked'

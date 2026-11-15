@@ -3,7 +3,7 @@ import { getAuthErrorMessage, signOut as signOutService } from '../services/auth
 import { getProfile } from '../services/profile.service'
 import { isSupabaseConfigured, requireSupabase, supabase, supabaseConfigError } from '../lib/supabase'
 import type { Profile } from '../types/database.types'
-import { AuthContext, type AuthContextValue, type AuthState } from './auth-context'
+import { AuthContext, type AuthContextValue, type AuthState, type AuthUser } from './auth-context'
 import { pendingLocalCount } from '../lib/db/database'
 import { clearAllLocalEncryptionKeys } from '../lib/db/local-encryption'
 import {
@@ -15,6 +15,17 @@ import {
 } from '../services/local/local-security.service'
 
 const RECOVERY_SESSION_KEY = 'len-den-password-recovery'
+const OFFLINE_USER_KEY = 'len-den-offline-user-id'
+
+function readOfflineUser(): AuthUser | null {
+  const userId = window.localStorage.getItem(OFFLINE_USER_KEY)
+  return userId ? { id: userId, user_metadata: {} } : null
+}
+
+function persistOfflineUser(user: AuthUser | null) {
+  if (user) window.localStorage.setItem(OFFLINE_USER_KEY, user.id)
+  else window.localStorage.removeItem(OFFLINE_USER_KEY)
+}
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<import('@supabase/supabase-js').Session | null>(null)
@@ -25,6 +36,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   } | null>(null)
   const [loading, setLoading] = useState(isSupabaseConfigured)
   const [online, setOnline] = useState(() => navigator.onLine)
+  const [offlineUser, setOfflineUser] = useState<AuthUser | null>(readOfflineUser)
   const [localSecurityOverride, setLocalSecurityOverride] = useState<{
     userId: string
     state: Exclude<AuthContextValue['localSecurityState'], 'loading'>
@@ -48,12 +60,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setLocalSecurityOverride(null)
       }
       previousAuthUserId.current = nextUserId
+      if (nextSession?.user) {
+        const nextUser = {
+          id: nextSession.user.id,
+          email: nextSession.user.email,
+          user_metadata: nextSession.user.user_metadata,
+        }
+        persistOfflineUser(nextUser)
+        setOfflineUser(nextUser)
+      }
       if (active) setAuthError(null)
       if (event === 'PASSWORD_RECOVERY') {
         sessionStorage.setItem(RECOVERY_SESSION_KEY, 'true')
         if (active) setIsRecoverySession(true)
       } else if (event === 'SIGNED_OUT') {
         sessionStorage.removeItem(RECOVERY_SESSION_KEY)
+        persistOfflineUser(null)
+        setOfflineUser(null)
         clearAllLocalEncryptionKeys()
         setLocalSecurityOverride(null)
         if (active) setIsRecoverySession(false)
@@ -68,6 +91,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     supabase.auth.getSession().then(({ data, error }) => {
       if (!active) return
       if (!receivedAuthEvent) setSession(data.session)
+      if (data.session?.user) {
+        const nextUser = {
+          id: data.session.user.id,
+          email: data.session.user.email,
+          user_metadata: data.session.user.user_metadata,
+        }
+        persistOfflineUser(nextUser)
+        setOfflineUser(nextUser)
+      }
       if (error) setAuthError(getAuthErrorMessage(error, 'Could not restore your sign-in session. Please sign in again.'))
       setLoading(false)
     }).catch(() => {
@@ -82,7 +114,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, [])
 
-  const user = session?.user ?? null
+  const user = session?.user ?? (!online ? offlineUser : null)
   const authState: AuthState = loading
     ? 'loading'
     : user
@@ -173,6 +205,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       )) return false
     }
     await signOutService()
+    persistOfflineUser(null)
+    setOfflineUser(null)
     if (userId) lockLocalData(userId)
     return true
   }, [userId])

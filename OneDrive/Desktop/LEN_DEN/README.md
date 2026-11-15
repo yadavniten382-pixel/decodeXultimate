@@ -70,8 +70,10 @@ when connectivity returns.
 When a new version is available, LEN_DEN asks before activating it. The update
 control is paused while this account is actively synchronizing; service-worker
 cache updates do not clear IndexedDB or its queued records. Offline access to
-authenticated pages requires a previously established, still-valid local
-session and whatever account records have already been stored on that device.
+authenticated pages requires a previous sign-in on that device and whatever
+account records have already been stored there. A local account identifier is
+retained for offline routing, but passwords and tokens are not used to
+authenticate while offline. First-time sign-in requires an internet connection.
 
 ## Project structure
 
@@ -135,13 +137,14 @@ With confirmation disabled, signup creates a session and sends the user
 straight into the app. The separate `/demo` preview remains available without
 an account and uses sample data only.
 
-### Tab-scoped sessions and passkeys
+### Persistent sessions, offline access, and passkeys
 
-Authenticated sessions are stored in browser `sessionStorage`: refreshing an
-open tab keeps the user signed in, while separate tabs normally have separate
-sessions. Browsers may copy storage when duplicating a tab or restore it when
-reopening a previous session, so exact close/reopen behavior depends on browser
-settings. Signing out still ends the session immediately.
+Authenticated sessions are stored in browser `localStorage`, so a user normally
+remains signed in after closing and reopening the app. A successful prior
+sign-in also enables this device to open cached account data offline if the
+remote session cannot be restored. A configured local PIN is still required to
+unlock encrypted local data. First-time sign-in and password verification
+require an internet connection; signing out clears this device's offline access.
 
 Users can add, rename, and remove passkeys in Settings, and sign in with a
 passkey from the login page. A device authenticator may ask for biometrics,
