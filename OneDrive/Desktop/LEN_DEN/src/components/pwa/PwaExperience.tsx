@@ -39,6 +39,7 @@ export function PwaExperience() {
   const [installPrompt, setInstallPrompt] = useState<InstallPromptEvent | null>(null)
   const [installed, setInstalled] = useState(isStandalone)
   const [offline, setOffline] = useState(() => !navigator.onLine)
+  const [offlineDismissed, setOfflineDismissed] = useState(false)
   const [installDismissed, setInstallDismissed] = useState(readInstallDismissal)
   const [showInstructions, setShowInstructions] = useState(false)
   const [installError, setInstallError] = useState<string | null>(null)
@@ -50,8 +51,14 @@ export function PwaExperience() {
   const isSyncing = user?.id === syncingUserId
 
   useEffect(() => {
-    const handleOnline = () => setOffline(false)
-    const handleOffline = () => setOffline(true)
+    const handleOnline = () => {
+      setOffline(false)
+      setOfflineDismissed(false)
+    }
+    const handleOffline = () => {
+      setOffline(true)
+      setOfflineDismissed(false)
+    }
     window.addEventListener('online', handleOnline)
     window.addEventListener('offline', handleOffline)
     return () => {
@@ -237,17 +244,25 @@ export function PwaExperience() {
     && !installed
     && !installDismissed
     && (Boolean(installPrompt) || isIosDevice() || isChromiumDevice())
-  const hasNotice = offline || canShowInstall || Boolean(waitingWorker) || offlineReady || registrationError
+  const hasNotice = (offline && !offlineDismissed) || canShowInstall || Boolean(waitingWorker) || offlineReady || registrationError
 
   if (!hasNotice) return null
 
   return (
     <aside aria-label="LEN_DEN app notifications" className="pwa-notices">
-      {offline && (
+      {offline && !offlineDismissed && (
         <section className="pwa-notice pwa-notice--offline" aria-label="Offline status" role="status">
           <div className="pwa-notice__heading">
             <WifiOff aria-hidden="true" size={17} />
             <strong>Offline</strong>
+            <button
+              aria-label="Dismiss offline message"
+              className="pwa-notice__close"
+              onClick={() => setOfflineDismissed(true)}
+              type="button"
+            >
+              <X aria-hidden="true" size={16} />
+            </button>
           </div>
           <p>Changes are saved on this device while you are offline and will synchronize automatically when you reconnect.</p>
         </section>
