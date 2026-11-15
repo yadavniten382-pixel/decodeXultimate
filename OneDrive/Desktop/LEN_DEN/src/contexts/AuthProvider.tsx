@@ -114,11 +114,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, [])
 
-  const user = session?.user ?? (!online ? offlineUser : null)
+  const user = session?.user ?? offlineUser
   const authState: AuthState = loading
     ? 'loading'
     : user
-      ? online ? 'online-authenticated' : 'offline-authenticated'
+      ? session && online ? 'online-authenticated' : 'offline-authenticated'
       : 'signed-out'
   const userId = user?.id ?? null
   const localSecurityFromStorage = useMemo(() => {

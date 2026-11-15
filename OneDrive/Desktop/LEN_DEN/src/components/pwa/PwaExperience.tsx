@@ -249,7 +249,7 @@ export function PwaExperience() {
             <WifiOff aria-hidden="true" size={17} />
             <strong>Offline</strong>
           </div>
-          <p>There is no network connection. Account synchronization needs internet access.</p>
+          <p>Changes are saved on this device while you are offline and will synchronize automatically when you reconnect.</p>
         </section>
       )}
       {canShowInstall && (
@@ -307,7 +307,7 @@ export function PwaExperience() {
               <X aria-hidden="true" size={16} />
             </button>
           </div>
-          <p>LEN_DEN can open its cached app shell when you are offline. Account access still requires a valid sign-in.</p>
+          <p>LEN_DEN is ready to open offline. Your saved local records stay on this device and synchronize when you reconnect.</p>
         </section>
       )}
       {registrationError && (
